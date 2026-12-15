@@ -82,6 +82,9 @@ final class Uploader: ObservableObject {
     @Published var busy: String?                 // nome del file in caricamento
     @Published var lastError: String?
 
+    // Includes queued files and the time spent waiting for screenshots to finish writing.
+    private let transfers = DispatchGroup()
+    var transfersIdle: Bool { transfers.wait(timeout: .now()) == .success }
     private let queue = DispatchQueue(label: "uploader.queue")
     private var watcher: DispatchSourceFileSystemObject?
     private var watchedFD: Int32 = -1
@@ -107,7 +110,12 @@ final class Uploader: ObservableObject {
         watchedFD = open(path, O_EVTONLY)
         guard watchedFD >= 0 else { lastError = L("Can't watch %@", path); return }
         let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: watchedFD, eventMask: [.write, .rename], queue: queue)
-        src.setEventHandler { [weak self] in self?.scan() }
+        src.setEventHandler { [weak self] in
+            guard let self else { return }
+            transfers.enter()
+            defer { transfers.leave() }
+            scan()
+        }
         src.setCancelHandler { [fd = watchedFD] in close(fd) }
         src.resume()
         watcher = src
@@ -145,7 +153,7 @@ final class Uploader: ObservableObject {
     func uploadClipboard() {
         let pb = NSPasteboard.general
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
-            urls.forEach { u in queue.async { self.upload(u) } }
+            urls.forEach { u in queue.async(group: transfers) { self.upload(u) } }
             return
         }
         guard let image = pb.readObjects(forClasses: [NSImage.self])?.first as? NSImage,
@@ -159,7 +167,7 @@ final class Uploader: ObservableObject {
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
         let url = dir.appendingPathComponent("clipboard-\(f.string(from: Date())).png")
         guard (try? png.write(to: url)) != nil else { return }
-        queue.async { self.upload(url, temporary: true) }
+        queue.async(group: transfers) { self.upload(url, temporary: true) }
     }
 
     // Ultimo screenshot della cartella, a mano
@@ -172,10 +180,10 @@ final class Uploader: ObservableObject {
             ((try? $1.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast) }) else {
             notify(L("No screenshots"), L("The folder %@ is empty.", dir.path)); return
         }
-        queue.async { self.upload(latest) }
+        queue.async(group: transfers) { self.upload(latest) }
     }
 
-    func uploadFiles(_ urls: [URL]) { urls.forEach { u in queue.async { self.upload(u) } } }
+    func uploadFiles(_ urls: [URL]) { urls.forEach { u in queue.async(group: transfers) { self.upload(u) } } }
 
     // Upload automatico delle immagini copiate (opzionale): controlla gli appunti due volte al secondo
     func setClipboardWatching(_ on: Bool) {
