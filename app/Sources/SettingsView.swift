@@ -71,6 +71,7 @@ struct SettingsView: View {
                 Toggle(L("⌥⌘U uploads the clipboard image"), isOn: $store.hotkey)
                 Toggle(L("Open at login"), isOn: Binding(get: { loginOn }, set: { LoginItem.set($0); loginOn = $0 }))
             }
+            UpdateSection()
             Section {
                 Text(L("Tip: drop any file on the menu bar icon to upload it. Click a recent upload in the menu to copy its path again."))
                     .font(.callout).foregroundStyle(.secondary)

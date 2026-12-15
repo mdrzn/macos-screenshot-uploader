@@ -43,3 +43,5 @@ test_*
 app/Screenshot Uploader.app/
 app/ScreenshotUploader.zip
 app/build/
+
+dist/

@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     var hotKeys: [EventHotKeyRef] = []
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        _ = Updates.shared
         AppDelegate.shared = self
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = item.button {

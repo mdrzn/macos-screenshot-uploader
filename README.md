@@ -4,7 +4,7 @@ Take a screenshot on your Mac, get a path you can paste straight into a remote C
 
 ![Platform](https://img.shields.io/badge/platform-macOS_14+-blue.svg)
 ![License](https://img.shields.io/badge/license-GPLv3-blue.svg)
-![Version](https://img.shields.io/badge/version-4.1.0-orange.svg)
+![Version](https://img.shields.io/badge/version-4.2.0-orange.svg)
 
 > 🪟 **On Windows?** The Windows equivalent is at [**mdrzn/windows-screenshot-uploader**](https://github.com/mdrzn/windows-screenshot-uploader).
 
@@ -69,6 +69,12 @@ The app is free and open source but not notarized by Apple, so the first launch 
 git clone https://github.com/mdrzn/macos-screenshot-uploader.git
 cd macos-screenshot-uploader/app && ./build.sh && open "Screenshot Uploader.app"
 ```
+
+## Automatic updates
+
+Quit Screenshot Uploader and replace your existing app with the copy in ScreenshotUploader.zip once. Your servers and settings stay in place. Sparkle checks GitHub daily and verifies signatures on the feed and ZIP before extraction. You can check now or change automatic checks and installation on quit in Settings → Updates.
+
+The first build fetches the pinned Sparkle SDK and checks its SHA-256 digest. To publish, commit the new `VERSION` and run `./prepare-release.sh` with the original key in Keychain (`com.mdrzn.screenshot-uploader`). Attach both `ScreenshotUploader.zip` and `appcast.xml` from `dist/vX.Y.Z` to the latest stable GitHub release tagged `vX.Y.Z`. Keep a private backup of the key outside the repository.
 
 ## 📸 Usage
 
