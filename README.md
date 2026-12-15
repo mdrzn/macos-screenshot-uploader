@@ -1,19 +1,21 @@
 # 📸 Claude Screenshot Uploader
 
-Take a screenshot on your Mac, get a path you can paste straight into a remote Claude Code session.
+Take a screenshot on your Mac, get a path you can paste straight into a remote Claude Code or Codex session.
 
 ![Platform](https://img.shields.io/badge/platform-macOS_14+-blue.svg)
 ![License](https://img.shields.io/badge/license-GPLv3-blue.svg)
-![Version](https://img.shields.io/badge/version-4.0.1-orange.svg)
+![Version](https://img.shields.io/badge/version-4.1.0-orange.svg)
 
 > 🪟 **On Windows?** The Windows equivalent is at [**mdrzn/windows-screenshot-uploader**](https://github.com/mdrzn/windows-screenshot-uploader).
 
-<table>
-<tr>
-<td valign="top"><img src="docs/menu.png" width="400" alt="Menu bar menu"></td>
-<td valign="top"><img src="docs/settings.png" width="400" alt="Settings"></td>
-</tr>
-</table>
+[**Download for Mac**](https://github.com/mdrzn/claude-screenshot-uploader/releases/latest/download/ScreenshotUploader.zip) · [Install with Homebrew](#-install) · [What’s new](CHANGELOG.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/commands-dark.png">
+  <img src="docs/commands-light.png" width="100%" alt="The command palette shows recent uploads and a large preview of deploy-api.png next to its thumbnail.">
+</picture>
+
+Click the menu bar icon, type a filename or action, and press **Return**. Hover over a thumbnail to check the image before copying its remote path.
 
 ## 🤔 Why
 
@@ -31,7 +33,7 @@ Claude: [reads the image]
 - ⚡ **Instant** — a small native menu bar app; macOS tells it the moment a screenshot is saved. No polling, no delay, ~0% CPU when idle.
 - 📋 **Clipboard images** — copied a screenshot instead of saving it (Shottr, CleanShot, ⌃⇧⌘4)? Press **⌥⌘U**, or turn on automatic upload of copied images.
 - 🗂️ **Any file** — drop files on the menu bar icon, or pick them with *Upload files…*.
-- 🕘 **Recent uploads** — the last uploads in the menu; click one to copy its path again.
+- 🕘 **Recent uploads** — search recent files for the active server, preview a local image or copy the latest three paths together.
 - 🖥️ **Multiple servers** — add, edit and **test** SSH connections in Settings, switch from the menu.
 - 🔒 **SSH keys only** — `rsync` over SSH with your existing keys; no passwords asked for or stored. The remote folder is created if it's missing.
 - 🔔 **Notifications** — for every upload, including failures, so nothing fails silently.
@@ -60,7 +62,7 @@ cd claude-screenshot-uploader/app && ./build.sh && open "Screenshot Uploader.app
 
 ## 📸 Usage
 
-1. Open **Settings…** from the menu bar icon, add a server and click **Test**.
+1. Click the menu bar icon, then the gear. Add a server and click **Test**.
 2. Take a screenshot — it's uploaded right away and the remote path is on your clipboard.
 3. Paste the path into Claude Code.
 
@@ -68,9 +70,25 @@ cd claude-screenshot-uploader/app && ./build.sh && open "Screenshot Uploader.app
 |:--|:--|
 | Upload a copied image | **⌥⌘U**, or *Upload clipboard image* in the menu |
 | Upload any file | Drop it on the menu bar icon, or *Upload files…* |
-| Re-copy a path | Click it under *Recent uploads* |
-| Switch server | *Server* in the menu |
+| Find a screenshot or action | Click the menu bar icon and start typing |
+| Navigate and choose | **↑** or **↓**, then **Return** |
+| Preview an image | Hover over its thumbnail or press **Space** with an empty search field |
+| Copy one path | Click the recent upload |
+| Copy three paths | **⌘3** in the panel when three uploads are available, newest first, one per line |
+| Choose files or open Settings | **⌘O** or **⌘,** in the panel |
+| Switch server | Use the picker at the bottom of the panel |
+| Clear search or close | **Esc** |
+| Open the classic menu | Right-click or Control-click the menu bar icon |
 | Upload from a script | `"/Applications/Screenshot Uploader.app/Contents/MacOS/ScreenshotUploader" --upload file.png` (prints the remote path) |
+
+Previews use the local file. If it is missing or unsupported, **Path only** still lets you copy the remote path. Previewing never downloads files from the server.
+
+<details>
+<summary>Server settings and automatic uploads</summary>
+
+<img src="docs/settings.png" width="560" alt="SSH settings for two example servers and separate switches for automatic file and clipboard uploads">
+
+</details>
 
 Any image or video saved in the watched folder counts (`.png`, `.jpg`, `.heic`, `.gif`, `.mov`…), so it works with the built-in macOS capture as well as Shottr, CleanShot and others, whatever they name their files.
 

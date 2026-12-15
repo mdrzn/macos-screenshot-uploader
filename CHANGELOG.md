@@ -5,6 +5,17 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-12-15
+
+### Added
+- Search recent uploads for the active server and run actions from a keyboard-friendly menu bar panel.
+- Hover over a thumbnail for a larger preview, or press Space with an empty search field. Paths remain available when the local image is missing.
+- Press ⌘3 to copy the last three remote paths, one per line.
+- Switch servers and toggle automatic screenshot uploads at the bottom of the panel.
+
+### Changed
+- Left-click opens the new panel. Right-click or Control-click opens the classic menu.
+
 ## [4.0.1] - 2026-11-11
 
 ### Changed
