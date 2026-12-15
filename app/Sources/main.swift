@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     let uploader = Uploader.shared
     var bag = Set<AnyCancellable>()
     var settingsWindow: NSWindow?
+    @MainActor lazy var commands = CommandPanel()
     var hotKeys: [EventHotKeyRef] = []
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -40,9 +41,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             drop.onDrop = { [weak self] urls in self?.uploader.uploadFiles(urls) }
             b.addSubview(drop)
         }
-        let menu = NSMenu()
-        menu.delegate = self
-        item.menu = menu
+        item.button?.target = self
+        item.button?.action = #selector(toggleCommands)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        if CommandLine.arguments.contains("--show-commands") {
+            DispatchQueue.main.asyncAfter(deadline: .now()+0.5) { [weak self] in
+                if let self, let b = self.item.button {self.commands.show(b)}
+            }
+        }
         updateIcon()
         uploader.$busy.merge(with: uploader.$lastError.map { _ in nil }).receive(on: RunLoop.main)
             .sink { [weak self] _ in DispatchQueue.main.async { self?.updateIcon() } }.store(in: &bag)
@@ -56,6 +62,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
         // primo avvio senza server, o con la vecchia versione ancora attiva: apri le impostazioni
         if store.servers.isEmpty || Legacy.present { openSettings() }
+    }
+
+    @MainActor @objc func toggleCommands() {
+        guard let button = item.button else {return}
+        if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
+            commands.close()
+            let menu = NSMenu()
+            menu.delegate = self
+            menu.popUp(positioning: nil, at: NSPoint(x:0,y:button.bounds.maxY), in: button)
+        } else {commands.show(button)}
     }
 
     func updateIcon() {

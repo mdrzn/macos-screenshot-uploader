@@ -252,9 +252,12 @@ final class Uploader: ObservableObject {
         return out.isEmpty ? "screenshot-\(Int(Date().timeIntervalSince1970)).png" : out
     }
 
-    func copy(_ u: Upload) {
+    func copy(_ u: Upload) { copyPaths([u]) }
+
+    func copyPaths(_ uploads: [Upload]) {
+        guard !uploads.isEmpty else {return}
         let pb = NSPasteboard.general
-        pb.clearContents(); pb.setString(u.remote, forType: .string)
+        pb.clearContents(); pb.setString(uploads.map { $0.remote }.joined(separator: "\n"), forType: .string)
         ownPasteboardChange = pb.changeCount
     }
 
