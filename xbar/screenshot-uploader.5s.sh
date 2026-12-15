@@ -8,7 +8,7 @@
 echo "📸⚠️"
 echo "---"
 echo "Screenshot Uploader v3 has been retired"
-echo "Install the native app (v4)… | href=https://github.com/mdrzn/claude-screenshot-uploader#-install"
+echo "Install the native app (v4)… | href=https://github.com/mdrzn/macos-screenshot-uploader#-install"
 echo "Your servers carry over automatically (same config.json)"
 echo "---"
 echo "The native app can turn off this old version for you on first launch"

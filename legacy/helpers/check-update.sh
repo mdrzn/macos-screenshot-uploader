@@ -11,7 +11,7 @@
 
 source "$(dirname "$0")/common.sh"
 
-GITHUB_REPO="mdrzn/claude-screenshot-uploader"
+GITHUB_REPO="mdrzn/macos-screenshot-uploader"
 CACHE_MAX_AGE=86400   # re-check at most once a day
 
 mkdir -p "$CSU_CONFIG_DIR"

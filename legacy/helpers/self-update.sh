@@ -7,7 +7,7 @@
 
 source "$(dirname "$0")/common.sh"
 
-GITHUB_REPO="mdrzn/claude-screenshot-uploader"
+GITHUB_REPO="mdrzn/macos-screenshot-uploader"
 XBAR_PLUGINS="$HOME/Library/Application Support/xbar/plugins"
 
 echo "🔄 Claude Screenshot Uploader — update"

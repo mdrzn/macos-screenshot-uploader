@@ -77,7 +77,7 @@ struct SettingsView: View {
                 HStack {
                     Text("made by mdrzn").font(.caption).foregroundStyle(.tertiary)
                     Spacer()
-                    Link("GitHub", destination: URL(string: "https://github.com/mdrzn/claude-screenshot-uploader")!).font(.caption)
+                    Link("GitHub", destination: URL(string: "https://github.com/mdrzn/macos-screenshot-uploader")!).font(.caption)
                 }
             }
         }

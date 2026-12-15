@@ -10,7 +10,7 @@
 # The 5s in the filename is xbar's refresh interval.
 
 INSTALL_DIR="$HOME/claude-screenshot-uploader"
-HELP_URL="https://github.com/mdrzn/claude-screenshot-uploader"
+HELP_URL="https://github.com/mdrzn/macos-screenshot-uploader"
 
 if [ ! -r "$INSTALL_DIR/helpers/common.sh" ]; then
     echo "📸 ⚠️"

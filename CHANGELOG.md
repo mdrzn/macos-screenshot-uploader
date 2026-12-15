@@ -97,7 +97,7 @@ superseded by this release.
 - `launchd` background service, plus setup and uninstall scripts.
 - Optional deletion of local screenshots after upload.
 
-[3.1.0]: https://github.com/mdrzn/claude-screenshot-uploader/releases/tag/v3.1.0
-[2.0.1]: https://github.com/mdrzn/claude-screenshot-uploader/releases/tag/v2.0.1
-[2.0.0]: https://github.com/mdrzn/claude-screenshot-uploader/releases/tag/v2.0.0
-[1.0.0]: https://github.com/mdrzn/claude-screenshot-uploader/releases/tag/v1.0.0
+[3.1.0]: https://github.com/mdrzn/macos-screenshot-uploader/releases/tag/v3.1.0
+[2.0.1]: https://github.com/mdrzn/macos-screenshot-uploader/releases/tag/v2.0.1
+[2.0.0]: https://github.com/mdrzn/macos-screenshot-uploader/releases/tag/v2.0.0
+[1.0.0]: https://github.com/mdrzn/macos-screenshot-uploader/releases/tag/v1.0.0

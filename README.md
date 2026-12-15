@@ -1,4 +1,4 @@
-# 📸 Claude Screenshot Uploader
+# 📸 macOS Screenshot Uploader
 
 Take a screenshot on your Mac, get a path you can paste straight into a remote Claude Code or Codex session.
 
@@ -8,7 +8,7 @@ Take a screenshot on your Mac, get a path you can paste straight into a remote C
 
 > 🪟 **On Windows?** The Windows equivalent is at [**mdrzn/windows-screenshot-uploader**](https://github.com/mdrzn/windows-screenshot-uploader).
 
-[**Download for Mac**](https://github.com/mdrzn/claude-screenshot-uploader/releases/latest/download/ScreenshotUploader.zip) · [Install with Homebrew](#-install) · [What’s new](CHANGELOG.md)
+[**Download for Mac**](https://github.com/mdrzn/macos-screenshot-uploader/releases/latest/download/ScreenshotUploader.zip) · [Install with Homebrew](#-install) · [What’s new](CHANGELOG.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/commands-dark.png">
@@ -27,6 +27,16 @@ Screenshot Uploader collapses that into one step. Your screenshot ends up on the
 You: have a look at this — /tmp/screenshots/SCR-20261111-checkout-bug.png
 Claude: [reads the image]
 ```
+
+## Using with Claude Code & Codex
+
+Choose the server where your agent runs and take a screenshot. Once the upload finishes, paste the path into your remote session and add a question.
+
+```text
+What caused the build to fail in /tmp/screenshots/build-error.png?
+```
+
+The agent needs permission to read the file on that server. To share a sequence, open the panel and press **⌘3** to copy the three most recent paths, newest first.
 
 ## ✨ Features
 
@@ -49,15 +59,15 @@ brew tap mdrzn/tap && brew trust mdrzn/tap
 brew install --cask --no-quarantine mdrzn/tap/screenshot-uploader
 ```
 
-**Download** — get `ScreenshotUploader.zip` from the [latest release](https://github.com/mdrzn/claude-screenshot-uploader/releases/latest), move **Screenshot Uploader.app** to Applications and open it.
+**Download** — get `ScreenshotUploader.zip` from the [latest release](https://github.com/mdrzn/macos-screenshot-uploader/releases/latest), move **Screenshot Uploader.app** to Applications and open it.
 
 The app is free and open source but not notarized by Apple, so the first launch is blocked: click **Done**, open **System Settings → Privacy & Security** and click **Open Anyway** (or run `xattr -dr com.apple.quarantine "/Applications/Screenshot Uploader.app"`). Installing with `--no-quarantine` skips this.
 
 **Build it yourself** — needs only the Xcode Command Line Tools:
 
 ```sh
-git clone https://github.com/mdrzn/claude-screenshot-uploader.git
-cd claude-screenshot-uploader/app && ./build.sh && open "Screenshot Uploader.app"
+git clone https://github.com/mdrzn/macos-screenshot-uploader.git
+cd macos-screenshot-uploader/app && ./build.sh && open "Screenshot Uploader.app"
 ```
 
 ## 📸 Usage
@@ -128,7 +138,7 @@ A host's key is trusted on first contact and pinned after that, so if it later c
 
 Version 4 reads the same `config.json`, so your servers carry over. On first launch it offers to turn off the old version: its LaunchAgent and xbar plugin are moved to `~/.claude-screenshot-uploader/legacy-backup` (not deleted), and you can uninstall xbar if you don't use it for anything else.
 
-The shell version now lives in [`legacy/`](legacy) for reference, and ready to use on the [`v3-shell`](https://github.com/mdrzn/claude-screenshot-uploader/tree/v3-shell) branch and the [v3.1.0](https://github.com/mdrzn/claude-screenshot-uploader/releases/tag/v3.1.0) release. If you run *Update* from the old menu, it now shows a notice pointing to the native app.
+The shell version now lives in [`legacy/`](legacy) for reference, and ready to use on the [`v3-shell`](https://github.com/mdrzn/macos-screenshot-uploader/tree/v3-shell) branch and the [v3.1.0](https://github.com/mdrzn/macos-screenshot-uploader/releases/tag/v3.1.0) release. If you run *Update* from the old menu, it now shows a notice pointing to the native app.
 
 ## 📄 License
 

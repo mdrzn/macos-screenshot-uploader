@@ -8,7 +8,7 @@ See the [README](README.md) for requirements, configuration and troubleshooting.
 ## 1. Copy the files
 
 ```bash
-git clone https://github.com/mdrzn/claude-screenshot-uploader.git ~/claude-screenshot-uploader
+git clone https://github.com/mdrzn/macos-screenshot-uploader.git ~/claude-screenshot-uploader
 cd ~/claude-screenshot-uploader
 chmod +x uploader-*.sh helpers/*.sh xbar/*.sh setup.sh uninstall.sh migrate-config.sh
 ```

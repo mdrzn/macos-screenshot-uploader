@@ -69,4 +69,4 @@ echo "🔍 View Errors | bash='tail' param1='-30' param2='/tmp/screenshot-upload
 
 echo "---"
 echo "🔄 Refresh | refresh=true"
-echo "📖 Help | href='https://github.com/yourusername/claude-screenshot-uploader'"
+echo "📖 Help | href='https://github.com/mdrzn/macos-screenshot-uploader'"
