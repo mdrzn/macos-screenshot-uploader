@@ -51,6 +51,7 @@ private final class KeyPanel: NSPanel {
     contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
     defer: false)
   private var monitors: [Any] = []
+  private var statusFrame = NSRect.zero
   private var task: Task<Void, Never>?
   private var previewID: String?
   var handleKey: ((NSEvent) -> Bool)?
@@ -82,6 +83,7 @@ private final class KeyPanel: NSPanel {
   }
 
   func present(anchor: NSRect, screen: NSScreen, button: NSStatusBarButton?) {
+    statusFrame = anchor
     let area = screen.visibleFrame.insetBy(dx: 7, dy: 7)
     let w = min(area.width, 434)
     let top = min(area.maxY, anchor.minY - 5)
@@ -95,7 +97,11 @@ private final class KeyPanel: NSPanel {
     window.makeKeyAndOrderFront(nil)
     let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
     if let m = NSEvent.addGlobalMonitorForEvents(
-      matching: clicks, handler: { [weak self] _ in self?.close() })
+      matching: clicks, handler: { [weak self] _ in
+        // macOS may deliver status-item clicks through the menu bar host first.
+        guard let self, !self.statusFrame.contains(NSEvent.mouseLocation) else { return }
+        self.close()
+      })
     {
       monitors.append(m)
     }
@@ -107,7 +113,8 @@ private final class KeyPanel: NSPanel {
           if self.window.isKeyWindow && self.handleKey?(e) == true { return nil }
         } else if e.type == .scrollWheel {
           self.hide()
-        } else if e.window !== self.window && e.window !== button?.window {
+        } else if e.window !== self.window && e.window !== button?.window
+                    && !self.statusFrame.contains(NSEvent.mouseLocation) {
           self.close()
         }
         return e
@@ -124,7 +131,7 @@ private final class KeyPanel: NSPanel {
   func windowDidResignKey(_ notification: Notification) {
     DispatchQueue.main.async { [weak self] in
       guard let self, self.visible, !self.window.isKeyWindow,
-        NSApp.currentEvent?.type != .leftMouseDown
+        !self.statusFrame.contains(NSEvent.mouseLocation)
       else { return }
       self.close()
     }
@@ -459,9 +466,19 @@ private struct Commands: View {
           maxWidth: 215, alignment: .leading
         ).disabled(store.servers.isEmpty)
         Spacer()
-        Toggle(tr("Automatico", "Automatic"), isOn: $store.autoUpload)
+        Toggle(tr("Automatico", "Automatic"), isOn: Binding(
+          get: { store.automatic.enabled },
+          set: { enabled in
+            if enabled && !store.automatic.hasSource {
+              panel.close()
+              AppDelegate.shared?.openSettings()
+            } else {
+              store.automatic.enabled = enabled
+            }
+          }))
           .toggleStyle(.switch).controlSize(.small).fixedSize()
-          .help(L("Upload new screenshots automatically"))
+          .help(tr("Pausa o riprendi gli upload automatici da cartella e appunti. Scegli le fonti nelle Impostazioni.",
+                   "Pause or resume automatic folder and clipboard uploads. Choose sources in Settings."))
       }.padding(.horizontal, 17).frame(height: 48)
     }
     .font(.system(size: 13)).tint(violet)

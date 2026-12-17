@@ -22,7 +22,7 @@ final class DropButtonView: NSView {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
     static weak var shared: AppDelegate?
     var item: NSStatusItem!
     let store = Store.shared
@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         item.button?.target = self
         item.button?.action = #selector(toggleCommands)
-        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
         if CommandLine.arguments.contains("--show-commands") {
             DispatchQueue.main.asyncAfter(deadline: .now()+0.5) { [weak self] in
                 if let self, let b = self.item.button {self.commands.show(b)}
@@ -57,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         UNUserNotificationCenter.current().delegate = self
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         uploader.startWatching()
-        uploader.setClipboardWatching(store.autoClipboard)
+        uploader.setClipboardWatching(store.automatic.watchClipboard)
         installHotKeyHandler()
         registerHotKeys()
 
@@ -67,12 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @MainActor @objc func toggleCommands() {
         guard let button = item.button else {return}
-        if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
-            commands.close()
-            let menu = NSMenu()
-            menu.delegate = self
-            menu.popUp(positioning: nil, at: NSPoint(x:0,y:button.bounds.maxY), in: button)
-        } else {commands.show(button)}
+        commands.show(button)
     }
 
     func updateIcon() {
@@ -83,89 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         item.button?.toolTip = uploader.busy.map { L("Uploading %@…", $0) } ?? store.activeServer.map { L("Uploads to %@", $0.name) }
     }
 
-    // ------------------------------------------------------------ menu (ricostruito a ogni apertura)
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        let header = NSMenuItem(title: store.activeServer.map { "\($0.name) — \($0.user)@\($0.host):\($0.path)" } ?? L("No server configured"), action: nil, keyEquivalent: "")
-        header.isEnabled = false
-        menu.addItem(header)
-        if let e = uploader.lastError {
-            let it = NSMenuItem(title: "⚠️ " + e, action: nil, keyEquivalent: "")
-            it.isEnabled = false
-            menu.addItem(it)
-        }
-        menu.addItem(.separator())
-        add(menu, L("Upload clipboard image"), #selector(uploadClipboard), key: store.hotkey ? "⌥⌘U" : nil)
-        add(menu, L("Upload latest screenshot"), #selector(uploadLatest))
-        add(menu, L("Upload files…"), #selector(uploadFilesPanel))
-        menu.addItem(.separator())
-
-        if !uploader.history.isEmpty {
-            let title = NSMenuItem(title: L("Recent uploads — click to copy the path"), action: nil, keyEquivalent: "")
-            title.isEnabled = false
-            menu.addItem(title)
-            for (i, u) in uploader.history.prefix(8).enumerated() {
-                let it = NSMenuItem(title: (u.remote as NSString).lastPathComponent, action: #selector(copyRecent(_:)), keyEquivalent: "")
-                it.target = self; it.tag = i
-                it.toolTip = "\(u.remote) · \(u.server)"
-                if let img = NSImage(contentsOfFile: u.local) {
-                    img.size = NSSize(width: 28, height: 28 * img.size.height / max(img.size.width, 1))
-                    it.image = img
-                }
-                let f = RelativeDateTimeFormatter(); f.unitsStyle = .short; f.locale = Locale(identifier: italian ? "it_IT" : "en_US")
-                it.attributedTitle = NSAttributedString(string: "\((u.remote as NSString).lastPathComponent)  ",
-                    attributes: [.font: NSFont.menuFont(ofSize: 0)])
-                    + NSAttributedString(string: f.localizedString(for: u.date, relativeTo: Date()),
-                    attributes: [.font: NSFont.menuFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
-                menu.addItem(it)
-            }
-            menu.addItem(.separator())
-        }
-
-        if store.servers.count > 1 {
-            let sub = NSMenu()
-            for s in store.servers {
-                let it = NSMenuItem(title: "\(s.name)  (\(s.host))", action: #selector(switchServer(_:)), keyEquivalent: "")
-                it.target = self; it.representedObject = s.id
-                it.state = s.id == store.activeServer?.id ? .on : .off
-                sub.addItem(it)
-            }
-            let srv = NSMenuItem(title: L("Server"), action: nil, keyEquivalent: "")
-            srv.submenu = sub
-            menu.addItem(srv)
-        }
-        let auto = add(menu, L("Upload new screenshots automatically"), #selector(toggleAuto))
-        auto.state = store.autoUpload ? .on : .off
-        let clip = add(menu, L("Upload copied images automatically"), #selector(toggleClipboard))
-        clip.state = store.autoClipboard ? .on : .off
-        menu.addItem(.separator())
-        add(menu, L("Open screenshots folder"), #selector(openFolder))
-        add(menu, L("Settings…"), #selector(openSettings), key: ",")
-        menu.addItem(.separator())
-        add(menu, L("Quit"), #selector(NSApplication.terminate(_:)), key: "q", target: NSApp)
-    }
-
-    @discardableResult
-    func add(_ menu: NSMenu, _ title: String, _ sel: Selector, key: String? = nil, target: AnyObject? = nil) -> NSMenuItem {
-        let it = NSMenuItem(title: title, action: sel, keyEquivalent: key == "," || key == "q" ? key! : "")
-        it.target = target ?? self
-        if key == "⌥⌘U" { it.keyEquivalent = "u"; it.keyEquivalentModifierMask = [.option, .command] }
-        menu.addItem(it)
-        return it
-    }
-
     @objc func uploadClipboard() { uploader.uploadClipboard() }
     @objc func uploadLatest() { uploader.uploadLatest() }
-    @objc func copyRecent(_ sender: NSMenuItem) {
-        guard sender.tag < uploader.history.count else { return }
-        uploader.copy(uploader.history[sender.tag])
-    }
-    @objc func switchServer(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        store.active = id; store.save(); updateIcon()
-    }
-    @objc func toggleAuto() { store.autoUpload.toggle() }
-    @objc func toggleClipboard() { store.autoClipboard.toggle(); uploader.setClipboardWatching(store.autoClipboard) }
     @objc func openFolder() { NSWorkspace.shared.open(URL(fileURLWithPath: store.screenshotsDir)) }
     @objc func uploadFilesPanel() {
         NSApp.activate()
@@ -217,10 +131,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 }
 
-func + (a: NSAttributedString, b: NSAttributedString) -> NSAttributedString {
-    let m = NSMutableAttributedString(attributedString: a); m.append(b); return m
-}
-
 // Avvio al login tramite LaunchAgent utente
 enum LoginItem {
     static let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/com.mdrzn.screenshot-uploader.plist")
@@ -248,7 +158,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--upload"), i + 1 < CommandLine
 }
 if let i = CommandLine.arguments.firstIndex(of: "--screenshots"), i + 1 < CommandLine.arguments.count {
     NSApp.setActivationPolicy(.accessory)
-    DemoShots.run(URL(fileURLWithPath: CommandLine.arguments[i + 1])); exit(0)
+    MainActor.assumeIsolated { DemoShots.run(URL(fileURLWithPath: CommandLine.arguments[i + 1])) }; exit(0)
 }
 if let i = CommandLine.arguments.firstIndex(of: "--icon"), i + 1 < CommandLine.arguments.count {
     IconRenderer.run(URL(fileURLWithPath: CommandLine.arguments[i + 1])); exit(0)

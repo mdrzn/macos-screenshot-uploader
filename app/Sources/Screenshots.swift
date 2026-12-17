@@ -4,7 +4,7 @@ import AppKit
 import SwiftUI
 
 enum DemoShots {
-    static func run(_ out: URL) {
+    @MainActor static func run(_ out: URL) {
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         Store.demo = true
         let store = Store.shared
@@ -54,26 +54,18 @@ enum DemoShots {
         w.orderOut(nil)
     }
 
-    // Menu vero: lo apre, cattura la sua finestra (e' del nostro processo: nessun permesso) e lo chiude
-    static func menu(_ url: URL) {
-        let d = AppDelegate()
-        let menu = NSMenu()
-        d.menuNeedsUpdate(menu)
-        let anchor = NSWindow(contentRect: NSRect(x: 200, y: 900, width: 1, height: 1), styleMask: .borderless, backing: .buffered, defer: false)
-        anchor.appearance = NSAppearance(named: .darkAqua)
-        menu.appearance = NSAppearance(named: .darkAqua)
-        anchor.orderFrontRegardless()
-        let t = Timer(timeInterval: 0.6, repeats: false) { _ in
-            if let win = NSApp.windows.filter({ $0.isVisible && $0 !== anchor && $0.frame.height > 100 }).max(by: { $0.frame.height < $1.frame.height }),
-               let view = win.contentView?.superview ?? win.contentView,
-               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-                view.cacheDisplay(in: view.bounds, to: rep)
-                try? rep.representation(using: .png, properties: [:])?.write(to: url)
-            }
-            menu.cancelTracking()
-        }
-        RunLoop.main.add(t, forMode: .eventTracking)
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: 0), in: anchor.contentView)
-        anchor.orderOut(nil)
+    @MainActor static func menu(_ url: URL) {
+        guard let screen = NSScreen.main else { return }
+        let panel = CommandPanel()
+        panel.window.appearance = NSAppearance(named: .darkAqua)
+        let frame = screen.visibleFrame
+        panel.present(anchor: NSRect(x: frame.midX, y: frame.maxY, width: 1, height: 1),
+                      screen: screen, button: nil)
+        defer { panel.close() }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        guard let view = panel.window.contentView,
+              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 }

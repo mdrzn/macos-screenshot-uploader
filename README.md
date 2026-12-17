@@ -96,7 +96,8 @@ The first build fetches the pinned Sparkle SDK and checks its SHA-256 digest. To
 | Choose files or open Settings | **⌘O** or **⌘,** in the panel |
 | Switch server | Use the picker at the bottom of the panel |
 | Clear search or close | **Esc** |
-| Open the classic menu | Right-click or Control-click the menu bar icon |
+| Open the command panel | Left-click, right-click or Control-click the menu bar icon |
+| Pause automatic uploads | Switch off *Automatic* to pause both folder and clipboard uploads. Switch it back on to resume only the sources selected in Settings. If neither is selected, switching it on opens Settings. |
 | Upload from a script | `"/Applications/Screenshot Uploader.app/Contents/MacOS/ScreenshotUploader" --upload file.png` (prints the remote path) |
 
 Previews use the local file. If it is missing or unsupported, **Path only** still lets you copy the remote path. Previewing never downloads files from the server.
@@ -139,7 +140,7 @@ A host's key is trusted on first contact and pinned after that, so if it later c
 ## 🐛 Troubleshooting
 
 - **Upload failed** — click **Test** next to the server: the error from `ssh` is shown there. Usually the key isn't installed on the server (`ssh-copy-id`) or the host is unreachable.
-- **Nothing happens after a screenshot** — check the watched folder in Settings matches where your screenshots are saved (*Screenshot app → Options → Save to*, or your tool's setting), and that *Upload new screenshots automatically* is on.
+- **Nothing happens after a screenshot** — check the watched folder in Settings matches where your screenshots are saved (*Screenshot app → Options → Save to*, or your tool's setting), and that both *Automatic uploads* and the screenshot folder source are enabled.
 - **No notifications** — allow them for Screenshot Uploader in *System Settings → Notifications*.
 
 ## 🧰 Upgrading from v3 (shell + xbar)

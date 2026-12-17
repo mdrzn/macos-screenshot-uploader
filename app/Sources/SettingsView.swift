@@ -66,8 +66,10 @@ struct SettingsView: View {
                         if p.runModal() == .OK, let u = p.url { store.screenshotsDir = u.path; store.save(); Uploader.shared.startWatching() }
                     }
                 }
-                Toggle(L("Upload new screenshots automatically"), isOn: $store.autoUpload)
-                Toggle(L("Upload copied images automatically"), isOn: Binding(get: { store.autoClipboard }, set: { store.autoClipboard = $0; Uploader.shared.setClipboardWatching($0) }))
+                Toggle(L("Automatic uploads"), isOn: $store.automatic.enabled)
+                    .disabled(!store.automatic.hasSource)
+                Toggle(L("Source — new screenshots in folder"), isOn: $store.automatic.screenshots)
+                Toggle(L("Source — images copied to clipboard"), isOn: $store.automatic.clipboard)
                 Toggle(L("⌥⌘U uploads the clipboard image"), isOn: $store.hotkey)
                 Toggle(L("Open at login"), isOn: Binding(get: { loginOn }, set: { LoginItem.set($0); loginOn = $0 }))
             }

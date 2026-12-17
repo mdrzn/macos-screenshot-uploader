@@ -23,8 +23,14 @@ final class Store: ObservableObject {
     @Published var active: String = ""
     @Published var screenshotsDir: String = ""
     // Preferenze dell'app (non nel config condiviso con la versione shell)
-    @Published var autoUpload = UserDefaults.standard.object(forKey: "autoUpload") as? Bool ?? true { didSet { save() } }
-    @Published var autoClipboard = UserDefaults.standard.bool(forKey: "autoClipboard") { didSet { save() } }
+    @Published var automatic = AutomaticUploads() {
+        didSet {
+            guard !Store.demo else { return }
+            automatic.save()
+            if oldValue.watchFolder != automatic.watchFolder { Uploader.shared.startWatching() }
+            if oldValue.watchClipboard != automatic.watchClipboard { Uploader.shared.setClipboardWatching(automatic.watchClipboard) }
+        }
+    }
     @Published var hotkey = UserDefaults.standard.object(forKey: "hotkey") as? Bool ?? true { didSet { save(); AppDelegate.shared?.registerHotKeys() } }
 
     var activeServer: Server? { servers.first { $0.id == active } ?? servers.first }
@@ -52,7 +58,7 @@ final class Store: ObservableObject {
     func save() {
         guard !Store.demo else { return }
         let d = UserDefaults.standard
-        d.set(autoUpload, forKey: "autoUpload"); d.set(autoClipboard, forKey: "autoClipboard"); d.set(hotkey, forKey: "hotkey")
+        d.set(hotkey, forKey: "hotkey")
         var existing = (try? JSONSerialization.jsonObject(with: Data(contentsOf: Self.configURL))) as? [String: Any] ?? [:]
         existing["active"] = active
         existing["local_screenshots"] = screenshotsDir
@@ -88,8 +94,8 @@ final class Uploader: ObservableObject {
     private let queue = DispatchQueue(label: "uploader.queue")
     private var watcher: DispatchSourceFileSystemObject?
     private var watchedFD: Int32 = -1
-    private var seen = Set<String>()              // file gia' gestiti (per nome)
-    private let startedAt = Date()
+    private var folderSession: WatchSession?
+    private var clipboardSession: WatchSession?
     private var clipboardTimer: Timer?
     private var lastChangeCount = NSPasteboard.general.changeCount
     private var ownPasteboardChange = -1
@@ -104,43 +110,54 @@ final class Uploader: ObservableObject {
     // Evento del file system sulla cartella: nessun polling, upload appena lo screenshot e' salvato
     func startWatching() {
         stopWatching()
+        guard Store.shared.automatic.watchFolder else { return }
+        let session = WatchSession()
+        let startedAt = Date()
         let path = Store.shared.screenshotsDir
         // segna come gia' visti i file esistenti: all'avvio non si ricarica niente
-        for f in (try? FileManager.default.contentsOfDirectory(atPath: path)) ?? [] { seen.insert(f) }
+        var seen = Set((try? FileManager.default.contentsOfDirectory(atPath: path)) ?? [])
         watchedFD = open(path, O_EVTONLY)
         guard watchedFD >= 0 else { lastError = L("Can't watch %@", path); return }
+        folderSession = session
         let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: watchedFD, eventMask: [.write, .rename], queue: queue)
         src.setEventHandler { [weak self] in
             guard let self else { return }
             transfers.enter()
             defer { transfers.leave() }
-            scan()
+            scan(URL(fileURLWithPath: path), startedAt: startedAt, seen: &seen, session: session)
         }
         src.setCancelHandler { [fd = watchedFD] in close(fd) }
         src.resume()
         watcher = src
     }
 
-    func stopWatching() { watcher?.cancel(); watcher = nil; watchedFD = -1 }
+    func stopWatching() {
+        folderSession?.cancel()
+        folderSession = nil
+        watcher?.cancel()
+        watcher = nil
+        watchedFD = -1
+    }
 
-    private func scan() {
-        guard Store.shared.autoUpload else { return }
-        let dir = URL(fileURLWithPath: Store.shared.screenshotsDir)
+    private func scan(_ dir: URL, startedAt: Date, seen: inout Set<String>, session: WatchSession) {
+        guard session.active else { return }
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey], options: [.skipsHiddenFiles])) ?? []
         for url in files where !seen.contains(url.lastPathComponent) && imageExtensions.contains(url.pathExtension.lowercased()) {
             seen.insert(url.lastPathComponent)
             let created = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast
             // solo file nuovi: niente upload di vecchi file spostati nella cartella
             guard created > startedAt, Date().timeIntervalSince(created) < 60 else { continue }
-            waitUntilStable(url)
-            upload(url)
+            guard session.active else { return }
+            waitUntilStable(url, session: session)
+            upload(url, session: session)
         }
     }
 
     // macOS scrive lo screenshot in piu' passaggi: aspetta che la dimensione smetta di cambiare
-    private func waitUntilStable(_ url: URL) {
+    private func waitUntilStable(_ url: URL, session: WatchSession) {
         var last: Int64 = -1
         for _ in 0..<20 {
+            guard session.active else { return }
             let size = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value ?? 0
             if size > 0 && size == last { return }
             last = size
@@ -150,9 +167,9 @@ final class Uploader: ObservableObject {
 
     // ------------------------------------------------------------ appunti
     // Immagine (o file) negli appunti -> file temporaneo -> upload
-    func uploadClipboard() {
+    func uploadClipboard(session: WatchSession? = nil) {
         let pb = NSPasteboard.general
-        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
+        if session == nil, let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
             urls.forEach { u in queue.async(group: transfers) { self.upload(u) } }
             return
         }
@@ -167,7 +184,7 @@ final class Uploader: ObservableObject {
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
         let url = dir.appendingPathComponent("clipboard-\(f.string(from: Date())).png")
         guard (try? png.write(to: url)) != nil else { return }
-        queue.async(group: transfers) { self.upload(url, temporary: true) }
+        queue.async(group: transfers) { self.upload(url, temporary: true, session: session) }
     }
 
     // Ultimo screenshot della cartella, a mano
@@ -187,9 +204,13 @@ final class Uploader: ObservableObject {
 
     // Upload automatico delle immagini copiate (opzionale): controlla gli appunti due volte al secondo
     func setClipboardWatching(_ on: Bool) {
+        clipboardSession?.cancel()
+        clipboardSession = nil
         clipboardTimer?.invalidate(); clipboardTimer = nil
         lastChangeCount = NSPasteboard.general.changeCount
         guard on else { return }
+        let session = WatchSession()
+        clipboardSession = session
         clipboardTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             guard let self else { return }
             let pb = NSPasteboard.general
@@ -198,19 +219,20 @@ final class Uploader: ObservableObject {
             guard pb.changeCount != self.ownPasteboardChange,                   // il percorso copiato da noi
                   pb.canReadObject(forClasses: [NSImage.self], options: nil),
                   !pb.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) else { return }
-            self.uploadClipboard()
+            guard session.active else { return }
+            self.uploadClipboard(session: session)
         }
     }
 
     // ------------------------------------------------------------ upload (sempre sulla coda seriale)
-    private func upload(_ url: URL, temporary: Bool = false) {
+    private func upload(_ url: URL, temporary: Bool = false, session: WatchSession? = nil) {
+        guard session?.active != false else { return }
         guard let s = Store.shared.activeServer, !s.host.isEmpty, !s.user.isEmpty else {
             DispatchQueue.main.async { self.lastError = L("No server configured") }
             notify(L("Upload failed"), L("Add a server in Settings first."))
             return
         }
         let name = remoteName(url.lastPathComponent)
-        DispatchQueue.main.async { self.busy = name }
         let remoteDir = s.path.hasSuffix("/") ? String(s.path.dropLast()) : s.path
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/rsync")
@@ -222,7 +244,17 @@ final class Uploader: ObservableObject {
         p.standardError = err
         p.standardOutput = FileHandle.nullDevice
         var ok = false
-        if (try? p.run()) != nil { p.waitUntilExit(); ok = p.terminationStatus == 0 }
+        do {
+            if let session {
+                guard try session.start({ try p.run() }) else { return }
+            } else { try p.run() }
+            DispatchQueue.main.async { self.busy = name }
+            p.waitUntilExit()
+            ok = p.terminationStatus == 0
+        } catch {
+            DispatchQueue.main.async { self.lastError = error.localizedDescription }
+            return
+        }
         let message = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
         let remote = "\(remoteDir)/\(name)"
         DispatchQueue.main.async {
